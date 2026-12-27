@@ -148,6 +148,10 @@ async_jobs          -- generic async job tracking 테이블. 요약 job/callback
 docker compose up -d --no-deps <service>
 ```
 
+## N2+ 호스트 DNS
+
+N2+는 Tailscale DNS를 쓰지 않는다(`sudo tailscale set --accept-dns=false`). 호스트를 새로 설정했으면 다시 실행하고 `docker compose restart`로 컨테이너에 반영한다. 켜 두면 Tailscale 로그인이 풀릴 때 외부 DNS가 끊겨 크롤러가 전부 실패한다(2026-12-25~27, 키 만료).
+
 ## Autoheal (unhealthy 컨테이너 자동 재시작)
 
 `watch-gallery`, `watch-gallery-nginx`는 `/mnt/nfs/temp/watch-gallery`(HC4가 export하는 NFS)에
