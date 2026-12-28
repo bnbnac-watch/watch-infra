@@ -73,7 +73,7 @@ cd ~/watch-infra && docker compose pull watch-gallery-nginx && docker compose up
 다른 서비스들과 달리 이건 커스텀 `CMD ["python", "main.py"]`가 아니라 공식 `nginx:alpine` 이미지를 그대로 쓴다. nginx 마스터 프로세스는 PID 1로 동작하도록 설계돼 있어 자체적으로 시그널 처리(graceful shutdown)와 워커 프로세스 reap을 하므로, 다른 서비스들이 `init: true`(tini)를 필요로 하는 이유(재부모화된 좀비 자식 프로세스 방치)가 애초에 적용되지 않는다.
 
 **보관 만료를 요청 단위 예약이 아니라 주기적 스윕으로 처리하는 이유**
-`/build` 호출마다 "N초 후 삭제"를 `asyncio.sleep`으로 예약해두는 방식은 짧은 노출 시간(초 단위)에는 괜찮지만, `WATCH_GALLERY_RETENTION_SECONDS` 기본값이 3일이라 그 사이 컨테이너가 한 번이라도 재시작되면 예약이 통째로 사라져 파일이 영영 안 지워질 수 있다. 대신 `watch-gallery`는 1시간마다 `SERVE_DIR`을 훑어 mtime 기준으로 만료된 파일을 지우는 스윕 루프를 백그라운드로 돌린다 — 재시작돼도 다음 스윕에서 다시 잡힌다.
+`/build` 호출마다 "N초 후 삭제"를 `asyncio.sleep`으로 예약해두는 방식은 짧은 노출 시간(초 단위)에는 괜찮지만, `WATCH_GALLERY_RETENTION_SECONDS` 기본값이 7일이라 그 사이 컨테이너가 한 번이라도 재시작되면 예약이 통째로 사라져 파일이 영영 안 지워질 수 있다. 대신 `watch-gallery`는 1시간마다 `SERVE_DIR`을 훑어 mtime 기준으로 만료된 파일을 지우는 스윕 루프를 백그라운드로 돌린다 — 재시작돼도 다음 스윕에서 다시 잡힌다.
 
 ## Docker Compose 서비스
 
@@ -114,7 +114,7 @@ cd ~/watch-infra && docker compose pull watch-gallery-nginx && docker compose up
 | `AI_CONCURRENCY` | watch-ai 내부 요약 동시성 (기본 2) |
 | `SUMMARIZE_TIMEOUT_S` | watch-ai 요약 1건당 처리 시간 상한(초, 기본 240). Gemini 503 재시도 백오프 최악 75초(`providers/gemini.py`)를 흡수할 수 있어야 하고, 동시에 watch-runner의 job 대기 상한(300s, `jobs.wait_for_job`)보다 반드시 작아야 한다 |
 | `WATCH_GALLERY_DOMAIN` | watch-gallery가 응답하는 `public_url`의 도메인 (기본 `bnbnac2.duckdns.org`) |
-| `WATCH_GALLERY_RETENTION_SECONDS` | watch-gallery가 그리드 이미지를 보관하는 기간(초, 기본 259200=3일). 지난 파일은 1시간 주기 스윕에서 삭제 |
+| `WATCH_GALLERY_RETENTION_SECONDS` | watch-gallery가 그리드 이미지를 보관하는 기간(초, 기본 604800=7일). 지난 파일은 1시간 주기 스윕에서 삭제 |
 
 검색 키워드(사람인/원티드)는 env가 아니라 `crawlers.params`의 `keyword` 값으로 POST body에 실려 온다 — DB만 바꾸면 배포 없이 검색어를 바꿀 수 있게 하기 위한 설계다.
 
